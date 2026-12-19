@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" role="img" aria-label="Ikon SAWARGA SEJAHTERA">
+  <defs>
+    <linearGradient id="sun" x1="25%" y1="0%" x2="75%" y2="100%">
+      <stop offset="0%" stop-color="#FFE98A" />
+      <stop offset="50%" stop-color="#F5A400" />
+      <stop offset="100%" stop-color="#D67C00" />
+    </linearGradient>
+    <linearGradient id="blue" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#2570D8" />
+      <stop offset="100%" stop-color="#0A3D8A" />
+    </linearGradient>
+    <linearGradient id="green" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1AA856" />
+      <stop offset="100%" stop-color="#075429" />
+    </linearGradient>
+    <linearGradient id="red" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#B51732" />
+      <stop offset="50%" stop-color="#DE2444" />
+      <stop offset="100%" stop-color="#B51732" />
+    </linearGradient>
+  </defs>
+
+  <!-- Subtle rays -->
+  <path d="M60 6 L60 12 M38 14 L41.5 18.5 M82 14 L78.5 18.5 M25 28 L30 30.5 M95 28 L90 30.5" stroke="#E89A00" stroke-width="3.2" stroke-linecap="round" />
+
+  <!-- Radiant Sun -->
+  <circle cx="60" cy="34" r="16.5" fill="url(#sun)" />
+
+  <!-- Sapphire Sky Cradle Wings -->
+  <path d="M11 63 C10 42 22 25 36 18 C32 39 40 55 59.5 58 C44 61 27 62 11 63 Z" fill="url(#blue)" />
+  <path d="M109 63 C110 42 98 25 84 18 C88 39 80 55 60.5 58 C76 61 93 62 109 63 Z" fill="url(#blue)" />
+
+  <!-- Lush Emerald Hills -->
+  <path d="M12 68 C31 64 49 71 61 84 C47 91 31 92 17 85 C13 80 12 74 12 68 Z" fill="url(#green)" />
+  <path d="M108 68 C87 62 63 70 48 87 C65 93 87 92 101 84 C106 79 108 74 108 68 Z" fill="url(#green)" />
+  <path d="M11 67.5 C31 62 50 69 62.5 83" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" />
+  <path d="M46 89 C62 69 85 61 109 67" fill="none" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" />
+
+  <!-- Crimson Unity Ribbon -->
+  <path d="M15 89 C42 104 78 104 105 89 L103 99 C76 113 44 113 17 99 Z" fill="url(#red)" />
+</svg>

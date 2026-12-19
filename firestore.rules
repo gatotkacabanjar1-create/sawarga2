@@ -1,0 +1,356 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: default deny everything
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ---- Reusable Hardened Primitives ----
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isBootstrappedAdmin() {
+      return isEmailVerified() && request.auth.token.email == 'nagamijaya@gmail.com';
+    }
+
+    function isAdmin() {
+      return isBootstrappedAdmin() || (
+        isEmailVerified() &&
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function isOptString(data, key, maxLen) {
+      return !(key in data) || (data[key] is string && data[key].size() <= maxLen);
+    }
+
+    function isBoundedStringList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is string);
+    }
+
+    function isBoundedMapList(arr, maxLen) {
+      return arr is list && arr.size() <= maxLen && (arr.size() == 0 || arr[0] is map);
+    }
+
+    // ---- Validation Blueprints ----
+    function isValidAdminUser(data) {
+      return data.keys().hasAll(['userId', 'email', 'ownerUid', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['userId', 'email', 'ownerUid', 'createdAt', 'updatedAt'])
+        && isValidId(data.userId)
+        && data.userId == request.auth.uid
+        && data.email is string && data.email.size() <= 200
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidResidentOverride(data) {
+      return data.keys().hasAll(['rowId', 'fields', 'editedAt', 'editedBy', 'ownerUid', 'updatedAt'])
+        && data.keys().hasOnly(['rowId', 'fields', 'editedAt', 'editedBy', 'ownerUid', 'updatedAt'])
+        && isValidId(data.rowId)
+        && data.fields is map && data.fields.size() <= 80
+        && data.editedAt is string && data.editedAt.size() <= 64
+        && data.editedBy is string && data.editedBy.size() <= 160
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll([
+          'id', 'residentId', 'residentName', 'rw', 'rt',
+          'editedByCode', 'editedByName', 'editedAt', 'reason', 'changes',
+          'ownerUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'registerNumber', 'residentId', 'residentName', 'rw', 'rt',
+          'editedByCode', 'editedByName', 'editedAt', 'reason',
+          'approvedByCode', 'approvedByName', 'approvedAt', 'changes',
+          'ownerUid', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && isOptString(data, 'registerNumber', 80)
+        && data.residentId is string && data.residentId.size() <= 128
+        && data.residentName is string && data.residentName.size() <= 200
+        && data.rw is string && data.rw.size() <= 32
+        && data.rt is string && data.rt.size() <= 32
+        && data.editedByCode is string && data.editedByCode.size() <= 64
+        && data.editedByName is string && data.editedByName.size() <= 200
+        && data.editedAt is string && data.editedAt.size() <= 64
+        && data.reason is string && data.reason.size() <= 2000
+        && isOptString(data, 'approvedByCode', 64)
+        && isOptString(data, 'approvedByName', 200)
+        && isOptString(data, 'approvedAt', 64)
+        && isBoundedMapList(data.changes, 60)
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidChangeRequest(data) {
+      return data.keys().hasAll([
+          'id', 'registerNumber', 'residentId', 'residentName', 'rw', 'rt',
+          'requestedByCode', 'requestedByName', 'requestedByRole', 'requestedAt',
+          'reason', 'changes', 'status', 'ownerUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'registerNumber', 'residentId', 'residentName', 'rw', 'rt',
+          'requestedByCode', 'requestedByName', 'requestedByRole', 'requestedAt',
+          'reason', 'changes', 'status',
+          'reviewedByCode', 'reviewedByName', 'reviewedAt', 'reviewNote',
+          'ownerUid', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.registerNumber is string && data.registerNumber.size() <= 80
+        && data.residentId is string && data.residentId.size() <= 128
+        && data.residentName is string && data.residentName.size() <= 200
+        && data.rw is string && data.rw.size() <= 32
+        && data.rt is string && data.rt.size() <= 32
+        && data.requestedByCode is string && data.requestedByCode.size() <= 64
+        && data.requestedByName is string && data.requestedByName.size() <= 200
+        && data.requestedByRole in ['RT', 'RW']
+        && data.requestedAt is string && data.requestedAt.size() <= 64
+        && data.reason is string && data.reason.size() <= 2000
+        && isBoundedMapList(data.changes, 60)
+        && data.status in ['PENDING', 'APPROVED', 'REJECTED']
+        && isOptString(data, 'reviewedByCode', 64)
+        && isOptString(data, 'reviewedByName', 200)
+        && isOptString(data, 'reviewedAt', 64)
+        && isOptString(data, 'reviewNote', 2000)
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCurhatTicket(data) {
+      return data.keys().hasAll([
+          'id', 'ticketNumber', 'createdAt', 'createdByCode', 'createdByName',
+          'rw', 'rt', 'kategori', 'keluhan', 'prioritas',
+          'ringkasanTanggapan', 'langkahTindakLanjut', 'status',
+          'ownerUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ticketNumber', 'createdAt', 'createdByCode', 'createdByName',
+          'rw', 'rt', 'kategori', 'residentId', 'residentName', 'residentNikMasked',
+          'keluhan', 'prioritas', 'ringkasanTanggapan', 'langkahTindakLanjut', 'status',
+          'ownerUid', 'updatedAt'
+        ])
+        && isValidId(data.id)
+        && data.ticketNumber is string && data.ticketNumber.size() <= 80
+        && data.createdAt is string && data.createdAt.size() <= 64
+        && data.createdByCode is string && data.createdByCode.size() <= 64
+        && data.createdByName is string && data.createdByName.size() <= 200
+        && data.rw is string && data.rw.size() <= 32
+        && data.rt is string && data.rt.size() <= 32
+        && data.kategori is string && data.kategori.size() <= 160
+        && isOptString(data, 'residentId', 128)
+        && isOptString(data, 'residentName', 200)
+        && isOptString(data, 'residentNikMasked', 64)
+        && data.keluhan is string && data.keluhan.size() <= 4000
+        && data.prioritas in ['Tinggi', 'Sedang', 'Rendah']
+        && data.ringkasanTanggapan is string && data.ringkasanTanggapan.size() <= 4000
+        && isBoundedStringList(data.langkahTindakLanjut, 20)
+        && data.status in ['Diproses', 'Terjadwal Verifikasi', 'Selesai']
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAccountOverride(data) {
+      return data.keys().hasAll(['kodeWilayah', 'accountUpdatedAt', 'ownerUid', 'updatedAt'])
+        && data.keys().hasOnly(['kodeWilayah', 'nama', 'noHp', 'jabatan', 'pin', 'paktaAcceptedAt', 'accountUpdatedAt', 'ownerUid', 'updatedAt'])
+        && isValidId(data.kodeWilayah)
+        && isOptString(data, 'nama', 200)
+        && isOptString(data, 'noHp', 40)
+        && isOptString(data, 'jabatan', 200)
+        && isOptString(data, 'pin', 64)
+        && isOptString(data, 'paktaAcceptedAt', 64)
+        && data.accountUpdatedAt is string && data.accountUpdatedAt.size() <= 64
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidSyncMeta(data) {
+      return data.keys().hasAll([
+          'lastSyncedAt', 'overridesCount', 'auditLogsCount',
+          'changeRequestsCount', 'ticketsCount', 'accountOverridesCount',
+          'ownerUid', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'lastSyncedAt', 'overridesCount', 'auditLogsCount',
+          'changeRequestsCount', 'ticketsCount', 'accountOverridesCount',
+          'ownerUid', 'updatedAt'
+        ])
+        && data.lastSyncedAt is string && data.lastSyncedAt.size() <= 64
+        && data.overridesCount is int && data.overridesCount >= 0
+        && data.auditLogsCount is int && data.auditLogsCount >= 0
+        && data.changeRequestsCount is int && data.changeRequestsCount >= 0
+        && data.ticketsCount is int && data.ticketsCount >= 0
+        && data.accountOverridesCount is int && data.accountOverridesCount >= 0
+        && isValidId(data.ownerUid)
+        && data.ownerUid == request.auth.uid
+        && data.updatedAt is timestamp;
+    }
+
+    // ---- Collection Rules ----
+    match /admins/{userId} {
+      allow get: if isValidId(userId) && isEmailVerified() && (request.auth.uid == userId || isAdmin());
+      allow list: if isAdmin() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(userId)
+        && isBootstrappedAdmin()
+        && isValidAdminUser(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isValidAdminUser(incoming())
+        && isBootstrappedAdmin()
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['email', 'updatedAt']);
+      allow delete: if isValidId(userId) && isBootstrappedAdmin();
+    }
+
+    match /sawarga_overrides/{overrideId} {
+      allow get: if isValidId(overrideId) && isAdmin() && existing().ownerUid == request.auth.uid;
+      allow list: if isAdmin() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(overrideId)
+        && isAdmin()
+        && isValidResidentOverride(incoming())
+        && incoming().rowId == overrideId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(overrideId)
+        && isValidResidentOverride(incoming())
+        && isAdmin()
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().rowId == existing().rowId
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['fields', 'editedAt', 'editedBy', 'updatedAt']);
+      allow delete: if isValidId(overrideId) && isAdmin() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /sawarga_audit_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin() && existing().ownerUid == request.auth.uid;
+      allow list: if isAdmin() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(logId)
+        && isAdmin()
+        && isValidAuditLog(incoming())
+        && incoming().id == logId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(logId)
+        && isValidAuditLog(incoming())
+        && isAdmin()
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'registerNumber', 'residentId', 'residentName', 'rw', 'rt',
+          'editedByCode', 'editedByName', 'editedAt', 'reason',
+          'approvedByCode', 'approvedByName', 'approvedAt', 'changes', 'updatedAt'
+        ]);
+      allow delete: if isValidId(logId) && isAdmin() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /sawarga_change_requests/{requestId} {
+      allow get: if isValidId(requestId) && isAdmin() && existing().ownerUid == request.auth.uid;
+      allow list: if isAdmin() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(requestId)
+        && isAdmin()
+        && isValidChangeRequest(incoming())
+        && incoming().id == requestId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(requestId)
+        && isValidChangeRequest(incoming())
+        && isAdmin()
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'registerNumber', 'residentId', 'residentName', 'rw', 'rt',
+          'requestedByCode', 'requestedByName', 'requestedByRole', 'requestedAt',
+          'reason', 'changes', 'status',
+          'reviewedByCode', 'reviewedByName', 'reviewedAt', 'reviewNote', 'updatedAt'
+        ]);
+      allow delete: if isValidId(requestId) && isAdmin() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /sawarga_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) && isAdmin() && existing().ownerUid == request.auth.uid;
+      allow list: if isAdmin() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(ticketId)
+        && isAdmin()
+        && isValidCurhatTicket(incoming())
+        && incoming().id == ticketId
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(ticketId)
+        && isValidCurhatTicket(incoming())
+        && isAdmin()
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().id == existing().id
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'ticketNumber', 'createdAt', 'createdByCode', 'createdByName',
+          'rw', 'rt', 'kategori', 'residentId', 'residentName', 'residentNikMasked',
+          'keluhan', 'prioritas', 'ringkasanTanggapan', 'langkahTindakLanjut', 'status', 'updatedAt'
+        ]);
+      allow delete: if isValidId(ticketId) && isAdmin() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /sawarga_account_overrides/{accountCode} {
+      allow get: if isValidId(accountCode) && isAdmin() && existing().ownerUid == request.auth.uid;
+      allow list: if isAdmin() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(accountCode)
+        && isAdmin()
+        && isValidAccountOverride(incoming())
+        && incoming().kodeWilayah == accountCode
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(accountCode)
+        && isValidAccountOverride(incoming())
+        && isAdmin()
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().kodeWilayah == existing().kodeWilayah
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['nama', 'noHp', 'jabatan', 'pin', 'paktaAcceptedAt', 'accountUpdatedAt', 'updatedAt']);
+      allow delete: if isValidId(accountCode) && isAdmin() && existing().ownerUid == request.auth.uid;
+    }
+
+    match /sawarga_meta/{metaId} {
+      allow get: if isValidId(metaId) && isAdmin() && existing().ownerUid == request.auth.uid;
+      allow list: if isAdmin() && existing().ownerUid == request.auth.uid;
+      allow create: if isValidId(metaId)
+        && isAdmin()
+        && isValidSyncMeta(incoming())
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(metaId)
+        && isValidSyncMeta(incoming())
+        && isAdmin()
+        && incoming().ownerUid == existing().ownerUid
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'lastSyncedAt', 'overridesCount', 'auditLogsCount',
+          'changeRequestsCount', 'ticketsCount', 'accountOverridesCount', 'updatedAt'
+        ]);
+      allow delete: if isValidId(metaId) && isAdmin() && existing().ownerUid == request.auth.uid;
+    }
+  }
+}

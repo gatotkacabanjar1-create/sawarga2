@@ -1,0 +1,8 @@
+{
+  "name": "Remix SAWARGA SEJAHTERA",
+  "description": "Sarana Akses Warga Menuju Sejahtera - Portal Kependudukan, Verifikasi Desil, Rekapitulasi Bantuan Sosial, dan Asisten SARI Kelurahan Mekarsari.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

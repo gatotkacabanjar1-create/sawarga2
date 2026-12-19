@@ -1,0 +1,476 @@
+{
+  "entities": {
+    "AdminUser": {
+      "title": "AdminUser",
+      "description": "Verified administrator account allowed to manage Sawarga Sejahtera cloud backups.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["userId", "email", "ownerUid", "createdAt", "updatedAt"]
+    },
+    "ResidentOverride": {
+      "title": "ResidentOverride",
+      "description": "Cloud-persisted field edits applied on top of the official Mekarsari resident CSV.",
+      "type": "object",
+      "properties": {
+        "rowId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "fields": {
+          "type": "object",
+          "description": "Map of column names to edited values."
+        },
+        "editedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "editedBy": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["rowId", "fields", "editedAt", "editedBy", "ownerUid", "updatedAt"]
+    },
+    "AuditLog": {
+      "title": "AuditLog",
+      "description": "Official resident data change history record.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registerNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "residentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "residentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "rw": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "rt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "editedByCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "editedByName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "editedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "approvedByCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "approvedByName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "approvedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "changes": {
+          "type": "array",
+          "description": "List of field change objects (before/after)."
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "residentId",
+        "residentName",
+        "rw",
+        "rt",
+        "editedByCode",
+        "editedByName",
+        "editedAt",
+        "reason",
+        "changes",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "ChangeRequest": {
+      "title": "ChangeRequest",
+      "description": "Data correction proposal submitted by RT/RW awaiting or after Admin review.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "registerNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "residentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "residentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "rw": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "rt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "requestedByCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "requestedByName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "requestedByRole": {
+          "type": "string",
+          "enum": ["RT", "RW"]
+        },
+        "requestedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reason": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "changes": {
+          "type": "array",
+          "description": "Proposed field changes."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["PENDING", "APPROVED", "REJECTED"]
+        },
+        "reviewedByCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reviewedByName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "reviewedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "reviewNote": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "registerNumber",
+        "residentId",
+        "residentName",
+        "rw",
+        "rt",
+        "requestedByCode",
+        "requestedByName",
+        "requestedByRole",
+        "requestedAt",
+        "reason",
+        "changes",
+        "status",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "CurhatTicket": {
+      "title": "CurhatTicket",
+      "description": "Asisten SARI citizen consultation ticket.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ticketNumber": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdByCode": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "createdByName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "rw": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "rt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "kategori": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "residentId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "residentName": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "residentNikMasked": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "keluhan": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "prioritas": {
+          "type": "string",
+          "enum": ["Tinggi", "Sedang", "Rendah"]
+        },
+        "ringkasanTanggapan": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "langkahTindakLanjut": {
+          "type": "array",
+          "description": "Actionable follow-up steps."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Diproses", "Terjadwal Verifikasi", "Selesai"]
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ticketNumber",
+        "createdAt",
+        "createdByCode",
+        "createdByName",
+        "rw",
+        "rt",
+        "kategori",
+        "keluhan",
+        "prioritas",
+        "ringkasanTanggapan",
+        "langkahTindakLanjut",
+        "status",
+        "ownerUid",
+        "updatedAt"
+      ]
+    },
+    "AccountOverride": {
+      "title": "AccountOverride",
+      "description": "Admin-isolated override for territory account profile or PIN.",
+      "type": "object",
+      "properties": {
+        "kodeWilayah": {
+          "type": "string",
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "nama": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "noHp": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "jabatan": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "pin": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "paktaAcceptedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "accountUpdatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["kodeWilayah", "accountUpdatedAt", "ownerUid", "updatedAt"]
+    },
+    "SyncMeta": {
+      "title": "SyncMeta",
+      "description": "Summary metadata for the latest cloud backup snapshot.",
+      "type": "object",
+      "properties": {
+        "lastSyncedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "overridesCount": {
+          "type": "integer"
+        },
+        "auditLogsCount": {
+          "type": "integer"
+        },
+        "changeRequestsCount": {
+          "type": "integer"
+        },
+        "ticketsCount": {
+          "type": "integer"
+        },
+        "accountOverridesCount": {
+          "type": "integer"
+        },
+        "ownerUid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "lastSyncedAt",
+        "overridesCount",
+        "auditLogsCount",
+        "changeRequestsCount",
+        "ticketsCount",
+        "accountOverridesCount",
+        "ownerUid",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/admins/{userId}": {
+      "schema": { "$ref": "#/entities/AdminUser" },
+      "description": "Registry of verified administrators permitted to access cloud backups."
+    },
+    "/sawarga_overrides/{overrideId}": {
+      "schema": { "$ref": "#/entities/ResidentOverride" },
+      "description": "Per-row resident data edits persisted across Vercel redeploys."
+    },
+    "/sawarga_audit_logs/{logId}": {
+      "schema": { "$ref": "#/entities/AuditLog" },
+      "description": "Official resident data modification audit trail."
+    },
+    "/sawarga_change_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/ChangeRequest" },
+      "description": "RT/RW change proposals and Admin review status."
+    },
+    "/sawarga_tickets/{ticketId}": {
+      "schema": { "$ref": "#/entities/CurhatTicket" },
+      "description": "Asisten SARI consultation tickets."
+    },
+    "/sawarga_account_overrides/{accountCode}": {
+      "schema": { "$ref": "#/entities/AccountOverride" },
+      "description": "Admin-only customized territory account profiles and PINs."
+    },
+    "/sawarga_meta/{metaId}": {
+      "schema": { "$ref": "#/entities/SyncMeta" },
+      "description": "Latest backup timestamp and record counts."
+    }
+  }
+}
